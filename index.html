@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Budget Calculator</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(180deg, #FFB347 0%, #FF8C42 30%, #CC5500 100%);
+            background-attachment: fixed;
+            padding: 0;
+            margin: 0;
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+        
+        .banner {
+            background: #CC5500;
+            padding: 15px 0;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+        
+        .banner-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 0 20px;
+        }
+        
+        .banner-logo {
+            max-width: 250px;
+            width: 100%;
+            height: auto;
+        }
+        
+        .container {
+            max-width: 900px;
+            margin: 20px auto;
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        h1 {
+            color: #ff6b35;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 32px;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 18px;
+        }
+        
+        .header-inputs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+        
+        .header-input {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        
+        .header-input label {
+            font-weight: 600;
+            color: #555;
+        }
+        
+        .header-input input {
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+        
+        .btn {
+            flex: 1;
+            min-width: 150px;
+            padding: 15px 25px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        
+        .btn:active {
+            transform: scale(0.98);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #ff8c42 0%, #ff6b35 100%);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            box-shadow: 0 5px 15px rgba(255, 107, 53, 0.4);
+        }
+        
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #555;
+        }
+        
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+        
+        .btn-success {
+            background: #10b981;
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background: #059669;
+        }
+        
+        .section {
+            margin-bottom: 30px;
+            border-bottom: 2px solid #f0f0f0;
+            padding-bottom: 20px;
+        }
+        
+        .section:last-child {
+            border-bottom: none;
+        }
+        
+        .section-header {
+            font-size: 20px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            cursor: pointer;
+            user-select: none;
+        }
+        
+        .section-header:hover {
+            background: #e9ecef;
+        }
+        
+        .section-header .emoji {
+            font-size: 24px;
+        }
+        
+        .collapse-icon {
+            margin-left: auto;
+            transition: transform 0.3s;
+        }
+        
+        .collapsed .collapse-icon {
+            transform: rotate(-90deg);
+        }
+        
+        .section-content {
+            max-height: 5000px;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+        }
+        
+        .collapsed .section-content {
+            max-height: 0;
+        }
+        
+        .input-grid {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 15px 20px;
+            align-items: center;
+        }
+        
+        .input-label {
+            color: #555;
+            font-size: 15px;
+        }
+        
+        .input-field {
+            width: 140px;
+            padding: 10px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            text-align: right;
+            transition: border-color 0.3s;
+        }
+        
+        .input-field:focus {
+            outline: none;
+            border-color: #ff6b35;
+        }
+        
+        .subtotal {
+            grid-column: 1 / -1;
+            display: flex;
+            justify-content: space-between;
+            padding: 15px;
+            background: #fff4ed;
+            border-radius: 8px;
+            margin-top: 10px;
+            font-weight: 600;
+            color: #ff6b35;
+            font-size: 17px;
+        }
+        
+        .summary-section {
+            background: linear-gradient(135deg, #ff8c42 0%, #ff6b35 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            margin-top: 30px;
+        }
+        
+        .summary-section h2 {
+            font-size: 24px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            font-size: 18px;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+        }
+        
+        .summary-row:last-child {
+            border-bottom: none;
+        }
+        
+        .summary-row.total {
+            font-size: 24px;
+            font-weight: 700;
+            margin-top: 15px;
+            padding-top: 20px;
+            border-top: 2px solid rgba(255,255,255,0.3);
+        }
+        
+        .net-positive {
+            color: #4ade80;
+        }
+        
+        .net-negative {
+            color: #f87171;
+        }
+        
+        .privacy-notice {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .privacy-notice strong {
+            color: #856404;
+        }
+        
+        .footer {
+            text-align: center;
+            margin-top: 40px;
+            padding-top: 30px;
+            border-top: 2px solid #f0f0f0;
+            color: #666;
+        }
+        
+        .footer strong {
+            color: #ff6b35;
+        }
+        
+        .footer-tagline {
+            font-style: italic;
+            color: #999;
+            margin-top: 5px;
+        }
+        
+        @media print {
+            body {
+                background: white;
+                padding: 0;
+            }
+            
+            .banner {
+                position: static;
+                box-shadow: none;
+                padding: 10px 0;
+            }
+            
+            .banner-logo {
+                height: 60px;
+            }
+            
+            .container {
+                box-shadow: none;
+                padding: 20px;
+            }
+            
+            .action-buttons, .privacy-notice {
+                display: none;
+            }
+            
+            .footer {
+                display: none;
+            }
+            
+            .section-header {
+                cursor: default;
+                break-inside: avoid;
+            }
+            
+            .section-content {
+                max-height: none !important;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .banner {
+                padding: 15px 0;
+            }
+            
+            .banner-logo {
+                height: 60px;
+            }
+            
+            .container {
+                padding: 20px;
+                margin: 15px;
+                border-radius: 15px;
+            }
+            
+            h1 {
+                font-size: 24px;
+            }
+            
+            .subtitle {
+                font-size: 16px;
+            }
+            
+            .header-inputs {
+                grid-template-columns: 1fr;
+            }
+            
+            .action-buttons {
+                flex-direction: column;
+            }
+            
+            .btn {
+                width: 100%;
+            }
+            
+            .input-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .input-field {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    
+    <div class="banner">
+        <div class="banner-content">
+            <img src="logo.png" alt="Taitt Fin - Your Wealth Snapshot" class="banner-logo">
+        </div>
+    </div>
+    
+    <div class="container">
+
+        <h1>Monthly Budget Calculator</h1>
+        <p class="subtitle">Take a snapshot of your financial health</p>
+        
+        <div class="privacy-notice">
+            <strong>🔒 Privacy First:</strong> All calculations happen in your browser. Nothing is saved to any server.
+        </div>
+        
+        <div class="header-inputs">
+            <div class="header-input">
+                <label for="budget-name">Your Name (Optional):</label>
+                <input type="text" id="budget-name" placeholder="Enter your name">
+            </div>
+            <div class="header-input">
+                <label for="budget-month">Budget Month:</label>
+                <input type="month" id="budget-month">
+            </div>
+        </div>
+        
+        <div class="action-buttons">
+            <button class="btn btn-primary" onclick="downloadExcel()">
+                📥 Download Excel
+            </button>
+            <button class="btn btn-success" onclick="window.print()">
+                🖨️ Print/Save PDF
+            </button>
+            <button class="btn btn-secondary" onclick="clearAll()">
+                🗑️ Clear All
+            </button>
+        </div>
+
+        <div id="budget-form"></div>
+
+        <div class="summary-section">
+            <h2>📊 Monthly Summary</h2>
+            <div class="summary-row">
+                <span>Total Income:</span>
+                <span id="summary-income">$0.00</span>
+            </div>
+            <div class="summary-row">
+                <span>Total Expenses:</span>
+                <span id="summary-expenses">$0.00</span>
+            </div>
+            <div class="summary-row total">
+                <span>Net Income:</span>
+                <span id="summary-net">$0.00</span>
+            </div>
+            <div class="summary-row">
+                <span>Savings Rate:</span>
+                <span id="savings-rate">0.0%</span>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>Powered by <strong>Taitt Fin</strong> - Your Wealth Snapshot</p>
+            <p class="footer-tagline">Capture your financial picture, one budget at a time.</p>
+        </div>
+    </div>
+
+    <script>
+        const budgetCategories = {
+            income: {
+                title: '💵 Income',
+                items: [
+                    'Salary/Wages (Net After Tax)',
+                    'Spouse/Partner Salary (Net)',
+                    'Bonus/Commission',
+                    'Freelance/Side Business',
+                    'Rental Income',
+                    'Investment Income/Dividends',
+                    'Child Support Received',
+                    'Alimony Received',
+                    'Social Security',
+                    'Pension/Retirement',
+                    'Other Income'
+                ]
+            },
+            savings: {
+                title: '💰 Savings & Investments',
+                items: [
+                    'Emergency Fund',
+                    'Retirement Savings (401k/IRA)',
+                    'Investment Accounts',
+                    'College Savings (529)',
+                    'Vacation Savings',
+                    'Other Savings'
+                ]
+            },
+            housing: {
+                title: '🏠 Housing',
+                items: [
+                    'Mortgage/Rent',
+                    'Property Tax',
+                    'Home Insurance',
+                    'HOA Fees',
+                    'Home Maintenance/Repairs',
+                    'Furnishings'
+                ]
+            },
+            utilities: {
+                title: '💡 Utilities & Services',
+                items: [
+                    'Electricity',
+                    'Gas/Heating',
+                    'Water/Sewer/Trash',
+                    'Internet',
+                    'Cable/Streaming',
+                    'Cell Phone(s)'
+                ]
+            },
+            food: {
+                title: '🍽️ Food & Dining',
+                items: [
+                    'Groceries',
+                    'Restaurants/Dining Out',
+                    'Work Lunches',
+                    'Coffee/Snacks',
+                    'Food Delivery'
+                ]
+            },
+            transportation: {
+                title: '🚗 Transportation',
+                items: [
+                    'Car Payment',
+                    'Auto Insurance',
+                    'Gas/Fuel',
+                    'Maintenance/Repairs',
+                    'Parking/Tolls',
+                    'Public Transportation'
+                ]
+            },
+            healthcare: {
+                title: '🏥 Healthcare',
+                items: [
+                    'Health Insurance',
+                    'Dental/Vision Insurance',
+                    'Doctor Visits/Co-pays',
+                    'Prescriptions',
+                    'Medical Supplies'
+                ]
+            },
+            children: {
+                title: '👶 Children',
+                items: [
+                    'Childcare/Daycare',
+                    'School Tuition',
+                    'School Supplies',
+                    'Activities/Sports',
+                    'Allowances'
+                ]
+            },
+            personal: {
+                title: '💇 Personal Care',
+                items: [
+                    'Haircuts/Salon',
+                    'Gym Membership',
+                    'Clothing/Shoes',
+                    'Laundry',
+                    'Toiletries'
+                ]
+            },
+            pets: {
+                title: '🐾 Pets',
+                items: [
+                    'Pet Food',
+                    'Veterinary Care',
+                    'Grooming',
+                    'Pet Insurance'
+                ]
+            },
+            entertainment: {
+                title: '🎬 Entertainment',
+                items: [
+                    'Streaming Services',
+                    'Movies/Concerts',
+                    'Hobbies',
+                    'Books/Magazines',
+                    'Gaming'
+                ]
+            },
+            gifts: {
+                title: '🎁 Gifts & Donations',
+                items: [
+                    'Holiday Gifts',
+                    'Birthday Gifts',
+                    'Charitable Donations',
+                    'Tithing'
+                ]
+            },
+            debt: {
+                title: '💳 Debt Payments',
+                items: [
+                    'Credit Card Payments',
+                    'Student Loans',
+                    'Personal Loans',
+                    'Other Debt'
+                ]
+            },
+            insurance: {
+                title: '🛡️ Insurance (Non-payroll)',
+                items: [
+                    'Life Insurance',
+                    'Disability Insurance',
+                    'Other Insurance'
+                ]
+            },
+            miscellaneous: {
+                title: '📋 Miscellaneous',
+                items: [
+                    'Bank Fees',
+                    'Tax Preparation',
+                    'Legal Fees',
+                    'Other Expenses'
+                ]
+            }
+        };
+
+        function initializeBudget() {
+            const form = document.getElementById('budget-form');
+            
+            for (const [key, category] of Object.entries(budgetCategories)) {
+                const section = document.createElement('div');
+                section.className = 'section';
+                
+                const header = document.createElement('div');
+                header.className = 'section-header';
+                header.innerHTML = `
+                    <span class="emoji">${category.title.split(' ')[0]}</span>
+                    <span>${category.title.split(' ').slice(1).join(' ')}</span>
+                    <span class="collapse-icon">▼</span>
+                `;
+                header.onclick = () => toggleSection(section);
+                
+                const content = document.createElement('div');
+                content.className = 'section-content';
+                
+                const grid = document.createElement('div');
+                grid.className = 'input-grid';
+                
+                category.items.forEach(item => {
+                    const label = document.createElement('div');
+                    label.className = 'input-label';
+                    label.textContent = item;
+                    
+                    const input = document.createElement('input');
+                    input.type = 'number';
+                    input.className = 'input-field';
+                    input.placeholder = '0.00';
+                    input.step = '0.01';
+                    input.min = '0';
+                    input.dataset.category = key;
+                    input.oninput = calculateTotals;
+                    
+                    grid.appendChild(label);
+                    grid.appendChild(input);
+                });
+                
+                const subtotal = document.createElement('div');
+                subtotal.className = 'subtotal';
+                subtotal.innerHTML = `
+                    <span>Subtotal:</span>
+                    <span id="${key}-total">$0.00</span>
+                `;
+                
+                grid.appendChild(subtotal);
+                content.appendChild(grid);
+                section.appendChild(header);
+                section.appendChild(content);
+                form.appendChild(section);
+            }
+            
+            // Set current month
+            const today = new Date();
+            document.getElementById('budget-month').value = 
+                today.toISOString().slice(0, 7);
+        }
+
+        function toggleSection(section) {
+            section.classList.toggle('collapsed');
+        }
+
+        function calculateTotals() {
+            let totalIncome = 0;
+            let totalExpenses = 0;
+            let totalSavings = 0;
+            
+            for (const [key, category] of Object.entries(budgetCategories)) {
+                const inputs = document.querySelectorAll(`input[data-category="${key}"]`);
+                let categoryTotal = 0;
+                
+                inputs.forEach(input => {
+                    const value = parseFloat(input.value) || 0;
+                    categoryTotal += value;
+                });
+                
+                if (key === 'income') {
+                    totalIncome = categoryTotal;
+                } else {
+                    totalExpenses += categoryTotal;
+                    if (key === 'savings') {
+                        totalSavings = categoryTotal;
+                    }
+                }
+                
+                const totalElement = document.getElementById(`${key}-total`);
+                if (totalElement) {
+                    totalElement.textContent = `$${categoryTotal.toFixed(2)}`;
+                }
+            }
+            
+            // Update summary
+            document.getElementById('summary-income').textContent = 
+                `$${totalIncome.toFixed(2)}`;
+            document.getElementById('summary-expenses').textContent = 
+                `$${totalExpenses.toFixed(2)}`;
+            
+            const netIncome = totalIncome - totalExpenses;
+            const netElement = document.getElementById('summary-net');
+            netElement.textContent = `$${netIncome.toFixed(2)}`;
+            
+            // Color code net income
+            netElement.className = netIncome >= 0 ? 'net-positive' : 'net-negative';
+            
+            // Calculate savings rate
+            const savingsRate = totalIncome > 0 ? 
+                (totalSavings / totalIncome * 100) : 0;
+            document.getElementById('savings-rate').textContent = 
+                `${savingsRate.toFixed(1)}%`;
+        }
+
+        function downloadExcel() {
+            const wb = XLSX.utils.book_new();
+            
+            // Create budget data array
+            const data = [
+                ['MONTHLY BUDGET'],
+                [''],
+                ['Name:', document.getElementById('budget-name').value || 'N/A'],
+                ['Month:', document.getElementById('budget-month').value || 'N/A'],
+                [''],
+                ['Category', 'Item', 'Amount']
+            ];
+            
+            // Add all categories and their items
+            for (const [key, category] of Object.entries(budgetCategories)) {
+                data.push(['', '', '']);
+                data.push([category.title, '', '']);
+                
+                const inputs = document.querySelectorAll(`input[data-category="${key}"]`);
+                let categoryTotal = 0;
+                
+                category.items.forEach((item, index) => {
+                    const value = parseFloat(inputs[index].value) || 0;
+                    categoryTotal += value;
+                    data.push(['', item, value]);
+                });
+                
+                data.push(['', 'SUBTOTAL', categoryTotal]);
+            }
+            
+            // Add summary
+            const totalIncome = parseFloat(document.getElementById('summary-income').textContent.replace('$', '')) || 0;
+            const totalExpenses = parseFloat(document.getElementById('summary-expenses').textContent.replace('$', '')) || 0;
+            const netIncome = totalIncome - totalExpenses;
+            
+            data.push(['', '', '']);
+            data.push(['SUMMARY', '', '']);
+            data.push(['', 'Total Income', totalIncome]);
+            data.push(['', 'Total Expenses', totalExpenses]);
+            data.push(['', 'Net Income', netIncome]);
+            data.push(['', 'Savings Rate', document.getElementById('savings-rate').textContent]);
+            
+            const ws = XLSX.utils.aoa_to_sheet(data);
+            
+            // Set column widths
+            ws['!cols'] = [
+                { wch: 30 },
+                { wch: 35 },
+                { wch: 15 }
+            ];
+            
+            XLSX.utils.book_append_sheet(wb, ws, 'Budget');
+            
+            // Generate filename with month
+            const month = document.getElementById('budget-month').value || 'budget';
+            const filename = `budget_${month}.xlsx`;
+            
+            XLSX.writeFile(wb, filename);
+        }
+
+        function clearAll() {
+            if (confirm('Are you sure you want to clear all data? This cannot be undone.')) {
+                document.querySelectorAll('.input-field').forEach(input => {
+                    input.value = '';
+                });
+                document.getElementById('budget-name').value = '';
+                calculateTotals();
+            }
+        }
+
+        // Initialize on load
+        window.onload = initializeBudget;
+    </script>
+</body>
+</html>
